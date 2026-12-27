@@ -8,8 +8,11 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import {
   ballotMessage,
+  BOUND_SCHEMES,
   buildEntryBundle,
+  BUILDS_SCHEME,
   canonicalBytes,
+  checkBoundManifest,
   commitment,
   concat,
   entryBundlePath,
@@ -166,6 +169,41 @@ add({
     disclosureReport: { k: 5, l: 2, rowsCounted: recount.countedRows, fieldsGeneralised: recount.countedRows, fieldsWithheld: 0, heldBackForDifferencing: 0 },
   },
 })
+
+// An open vote under the current rules, which lists the app versions it takes ballots from; one was withdrawn and replaced since.
+const from = Math.floor(Date.now() / 3_600_000) * 3_600_000
+const hour = (n: number) => new Date(from + n * 3_600_000).toISOString().replace('.000Z', 'Z')
+const tableFields = { area: [{ level: 'nation', values: ['E92000001', 'S92000003'] }] }
+const bound: Envelope = {
+  v: 1,
+  type: 'manifest',
+  schemes: { ...BOUND_SCHEMES, builds: BUILDS_SCHEME },
+  body: {
+    stageId: 'demo-bill-2-third-reading',
+    billKey: 'demo-bill-2',
+    legislation: { id: 'demo-bill-2', jurisdiction: 'gb', title: 'DEMO: Another Example Bill (synthetic data)' },
+    stage: { id: 'third-reading', label: 'Third reading' },
+    opensAt: hour(-24),
+    closesAt: hour(96),
+    choices: ['aye', 'no', 'abstain'],
+    franchises: ['gb-ukparl'],
+    disclosure: { k: 10, l: 2, ladders: { area: ['nation'] }, minChoiceSupport: 2 },
+    carryFrom: [],
+    retentionUntil: '2029-01-01T00:00:00Z',
+    tableFields,
+    tables: [{ id: 'totals', fields: [] }, { id: 'area', fields: ['area'] }],
+    roles: {
+      a: { hpke: toBase64Url(rand(1216)) }, b: { hpke: toBase64Url(rand(1216)) },
+      intake: { hpke: toBase64Url(rand(1216)), ohttp: toBase64Url(rand(1225)), receipts: [toBase64Url(rand(91))], quorum: 1 },
+    },
+    builds: [0, 1],
+  },
+}
+const wrong = checkBoundManifest(bound)
+if (wrong.length) throw new Error(`the demo's bound manifest doesn't check: ${wrong.join('; ')}`)
+const boundIndex = add(bound)
+const fixed = add({ v: 1, type: 'appBuild', body: { platform: 'android', version: '0.0.1-demo', build: '2', sha256: '2'.repeat(64), repository: 'DEMO' } })
+add({ v: 1, type: 'builds', body: { scheme: BUILDS_SCHEME, manifest: boundIndex, add: [fixed], remove: [1], reason: 'DEMO: version 0.0.0 lost receipts when it went offline; 0.0.1 fixes it.' } })
 
 // Tiles and a signed checkpoint.
 const raw = log.map((e) => canonicalBytes(e.envelope))

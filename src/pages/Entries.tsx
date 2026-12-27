@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { WithRecord } from '../components/Status.tsx'
 import { formatDate, useRecord } from '../record.tsx'
 
-const TYPES = ['all', 'manifest', 'admission', 'revocation', 'ballot', 'reveal', 'tally', 'snapshot', 'query', 'audit', 'appBuild', 'anchor', 'received', 'cutoff', 'collective', 'stance', 'follows', 'registry'] as const
+const TYPES = ['all', 'manifest', 'admission', 'revocation', 'ballot', 'reveal', 'tally', 'snapshot', 'query', 'audit', 'appBuild', 'builds', 'anchor', 'received', 'cutoff', 'collective', 'stance', 'follows', 'registry'] as const
 const PAGE = 50
 
 export default function EntriesPage() {
@@ -25,6 +25,7 @@ function summary(type: string, body: any): string {
     case 'reveal': return `${body.rows.length} rows published for vote #${body.manifest}`
     case 'tally': return `Result for vote #${body.manifest}`
     case 'appBuild': return `${body.platform} ${body.version} (${body.build})`
+    case 'builds': return `App versions accepted for vote #${body.manifest} changed: ${body.reason}`
     case 'anchor': return `Checkpoint ${body.checkpoint.size} anchored (${body.scheme})`
     case 'audit': return `Audit: ${body.kind}`
     case 'query': return `Live query on vote #${body.manifest}: by ${body.descriptor.groupBy.join(', ') || 'total'}`

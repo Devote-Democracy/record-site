@@ -1,4 +1,4 @@
-import { checkReceivedStage, checkTallyStage, recountStage, type StageRecount } from '@devotedemocracy/record-verifier'
+import { approvedBuilds, checkBuilds, checkReceivedStage, checkTallyStage, recountStage, usesBuilds, type StageRecount } from '@devotedemocracy/record-verifier'
 import { Play } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -72,6 +72,8 @@ function Stage() {
         </section>
       )}
 
+      {usesBuilds(m) && <AppVersions index={index} />}
+
       <section className="card p-6">
         <h2 className="text-xl">How this vote is protected</h2>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-slate-700 dark:text-slate-300">
@@ -80,6 +82,44 @@ function Stage() {
         <p className="mt-3 text-xs text-slate-500">Disclosure rules: at least {b.disclosure.k} people and {b.disclosure.l} different choices in every published group.</p>
       </section>
     </div>
+  )
+}
+
+const PLATFORM: Record<string, string> = { ios: 'iPhone', android: 'Android' }
+
+/** The released app versions a vote takes ballots from, and every change to that list since it opened (SPEC.md section 20). */
+function AppVersions({ index }: { index: number }) {
+  const state = useRecord()
+  if (state.status !== 'ok') return null
+  const entries = state.log.entries
+  const listed = [...(approvedBuilds(entries, index) ?? [])].sort((a, b) => a - b)
+  const changes = entries.filter((e) => e.envelope.type === 'builds' && e.envelope.body.manifest === index)
+  const mine = new Set([index, ...changes.map((e) => e.index)])
+  const problems = checkBuilds(entries).filter((p) => mine.has(p.index))
+  const name = (i: number) => {
+    const b = entries[i]?.envelope.body
+    return b ? `${PLATFORM[b.platform] ?? b.platform} ${b.version} (${b.build})` : `entry #${i}`
+  }
+  return (
+    <section className="card p-6">
+      <h2 className="text-xl">App versions this vote accepts</h2>
+      <p className="mt-1 text-sm text-slate-500">Fixed when the vote opened. Any change since is listed here, with its reason.</p>
+      <ul className="mt-4 flex flex-wrap gap-2">
+        {listed.map((i) => <li key={i}><Link to={`/entries/${i}`} className="pill border border-slate-200 dark:border-slate-700">{name(i)}</Link></li>)}
+        {listed.length === 0 && <li className="text-sm text-slate-500">None: every version has been withdrawn.</li>}
+      </ul>
+      {changes.length > 0 && (
+        <ul className="mt-4 space-y-2 text-sm">
+          {changes.map((e) => (
+            <li key={e.index}>
+              <Link to={`/entries/${e.index}`}>#{e.index}</Link>{' '}
+              {[e.envelope.body.remove.length > 0 && `withdrew ${e.envelope.body.remove.map(name).join(', ')}`, e.envelope.body.add.length > 0 && `added ${e.envelope.body.add.map(name).join(', ')}`].filter(Boolean).join('; ')}: {e.envelope.body.reason}
+            </li>
+          ))}
+        </ul>
+      )}
+      {problems.length > 0 && <div className="mt-4"><Notice tone="bad">{problems.length} problem{problems.length === 1 ? '' : 's'} found: {problems.slice(0, 5).map((p) => p.message).join(' · ')}</Notice></div>}
+    </section>
   )
 }
 
