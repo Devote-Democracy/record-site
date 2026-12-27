@@ -1,4 +1,4 @@
-import { recountStage, type StageRecount } from '@devotedemocracy/record-verifier'
+import { checkReceivedStage, checkTallyStage, recountStage, type StageRecount } from '@devotedemocracy/record-verifier'
 import { Play } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -24,6 +24,7 @@ function Stage() {
   const m = entry.envelope
   const b = m.body
   const tally = state.log.entries.find((e) => e.envelope.type === 'tally' && e.envelope.body.manifest === index)?.envelope.body
+  const bound = Boolean(m.schemes?.record)
   const ballots = state.log.entries.filter((e) => e.envelope.type === 'ballot' && e.envelope.body.manifest === index)
   return (
     <div className="space-y-8">
@@ -36,25 +37,25 @@ function Stage() {
 
       <section className="card p-6">
         <h2 className="text-xl">Result</h2>
-        {tally ? (
+        {tally?.totals ? (
           <>
             <div className="mt-4"><ChoiceBar counts={tally.totals} choices={b.choices} labels={b.choiceLabels} /></div>
-            <p className="mt-3 text-sm text-slate-500">{(Object.values(tally.totals) as number[]).reduce((n, v) => n + v, 0).toLocaleString()} votes counted. The log holds {ballots.length.toLocaleString()} ballot entries for this vote: votes, demographic rows, changed votes (only each voter’s last counts) and rows that stay private.</p>
+            <p className="mt-3 text-sm text-slate-500">{(Object.values(tally.totals) as number[]).reduce((n, v) => n + v, 0).toLocaleString()} votes counted. {bound ? 'No single ballot is published, only this result and one fingerprint of everything received.' : `The log holds ${ballots.length.toLocaleString()} ballot entries for this vote: votes, demographic rows, changed votes (only each voter’s last counts) and rows that stay private.`}</p>
           </>
         ) : (
-          <p className="mt-3 text-slate-500">{isOpen(b) ? 'The vote is open. Ballots are logged as they arrive, encrypted; results and rows are published at close.' : 'Results haven’t been published yet.'}</p>
+          <p className="mt-3 text-slate-500">{isOpen(b) ? (bound ? 'The vote is open. Ballots go to the counting programs, sealed, and nothing about them is published until the vote closes.' : 'The vote is open. Ballots are logged as they arrive, encrypted; results and rows are published at close.') : tally ? 'This vote closed with no result: too few people voted, or voting was disrupted at the end.' : 'Results haven’t been published yet.'}</p>
         )}
       </section>
 
-      {tally && <Recount index={index} />}
+      {bound ? <BoundChecks index={index} open={isOpen(b)} /> : tally && <Recount index={index} />}
 
-      {tally && tally.tables.length > 0 && (
+      {tally && (tally.tables?.length ?? 0) > 0 && (
         <section>
           <h2 className="text-2xl">Breakdowns</h2>
-          <p className="mt-1 text-sm text-slate-500">Each table is recomputed by the check above. Groups smaller than {b.disclosure.k} people, or where everyone chose the same, are never published.</p>
+          <p className="mt-1 text-sm text-slate-500">{bound ? '' : 'Each table is recomputed by the check above. '}Groups smaller than {b.disclosure.k} people, or where everyone chose the same, are never published.</p>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             {tally.tables.map((t: any) => (
-              <div key={`${t.rowType}-${t.dimension ?? ''}-${t.field}-${t.level}`} className="card p-5">
+              <div key={t.id ?? `${t.rowType}-${t.dimension ?? ''}-${t.field}-${t.level}`} className="card p-5">
                 <h3 className="text-lg">{tableTitle(t)}</h3>
                 <ul className="mt-3 space-y-4">
                   {[...t.rows].sort((a: any, z: any) => String(a.value).localeCompare(String(z.value))).map((r: any) => (
@@ -79,6 +80,30 @@ function Stage() {
         <p className="mt-3 text-xs text-slate-500">Disclosure rules: at least {b.disclosure.k} people and {b.disclosure.l} different choices in every published group.</p>
       </section>
     </div>
+  )
+}
+
+/** A bound-record stage publishes nothing per ballot: what this page can check, and what only a voter's phone can. */
+function BoundChecks({ index, open }: { index: number; open: boolean }) {
+  const state = useRecord()
+  if (state.status !== 'ok') return null
+  const entries = state.log.entries
+  const received = checkReceivedStage(entries, index)
+  const errors = received.issues.filter((i) => i.severity === 'error')
+  const counted = entries.some((e) => e.envelope.type === 'tally' && e.envelope.body.manifest === index)
+  if (counted && entries[index]?.envelope.schemes?.tally === 'prio3-bound-v1') errors.push(...checkTallyStage(entries, index).issues.filter((i) => i.severity === 'error'))
+  const settled = received.received !== null && counted
+  return (
+    <section className="card p-6">
+      <h2 className="text-xl">What can be checked</h2>
+      <ul className="mt-4 space-y-2">
+        <Check ok>This vote’s rules were fixed in the record when it opened, and can’t have changed since.</Check>
+        <Check ok={received.received ? true : null}>{received.received ? 'One fingerprint covers every ballot received. Each voter’s phone checks its own ballots against it.' : 'At close, one fingerprint of every ballot received appears here, and each voter’s phone checks its own ballots against it.'}</Check>
+        <Check ok={settled ? errors.length === 0 : null}>{settled ? 'The published result follows this vote’s rules: its totals and tables agree, and no small group is shown.' : 'The result will be checked against these rules once it’s published.'}</Check>
+      </ul>
+      {!open && errors.length > 0 && <div className="mt-4"><Notice tone="bad">{errors.length} problem{errors.length === 1 ? '' : 's'} found: {errors.slice(0, 5).map((e) => e.message).join(' · ')}</Notice></div>}
+      <p className="mt-4 text-sm text-slate-500">Publishing ballots, even anonymous ones, would let someone prove how they voted to a person paying or pressing them. So nobody can recount these votes ballot by ballot: that the count itself was run correctly rests, for now, on two separate programs in attested hardware.</p>
+    </section>
   )
 }
 

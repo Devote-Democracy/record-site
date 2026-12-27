@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Clock, Loader2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useRecord } from '../record.tsx'
 
@@ -21,7 +21,7 @@ export function Notice({ tone, children }: { tone: 'info' | 'good' | 'bad'; chil
 export function Check({ ok, children }: { ok: boolean | null; children: ReactNode }) {
   return (
     <li className="flex items-start gap-2 text-sm">
-      {ok === null ? <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-slate-400" /> : ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" /> : <AlertTriangle className="mt-0.5 size-4 shrink-0 text-red-600" />}
+      {ok === null ? <Clock className="mt-0.5 size-4 shrink-0 text-slate-400" /> : ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" /> : <AlertTriangle className="mt-0.5 size-4 shrink-0 text-red-600" />}
       <span>{children}</span>
     </li>
   )

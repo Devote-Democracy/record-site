@@ -1,16 +1,16 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { WithRecord } from '../components/Status.tsx'
-import { useRecord } from '../record.tsx'
+import { formatDate, useRecord } from '../record.tsx'
 
-const TYPES = ['all', 'manifest', 'admission', 'revocation', 'ballot', 'reveal', 'tally', 'snapshot', 'query', 'audit', 'appBuild', 'anchor'] as const
+const TYPES = ['all', 'manifest', 'admission', 'revocation', 'ballot', 'reveal', 'tally', 'snapshot', 'query', 'audit', 'appBuild', 'anchor', 'received', 'cutoff', 'collective', 'stance', 'follows', 'registry'] as const
 const PAGE = 50
 
 export default function EntriesPage() {
   return (
     <div>
       <h1 className="text-3xl">All entries</h1>
-      <p className="mt-2 max-w-3xl text-slate-600 dark:text-slate-300">Everything in the log, in order. Ballots are anonymous: their contents stay encrypted until the vote closes, and each voter’s last ballot is then published at the level of detail that keeps them unidentifiable.</p>
+      <p className="mt-2 max-w-3xl text-slate-600 dark:text-slate-300">Everything in the log, in order. No entry names a voter. Votes under the current rules publish nothing per ballot: only one fingerprint of everything received, and the result.</p>
       <div className="mt-6"><WithRecord><List /></WithRecord></div>
     </div>
   )
@@ -29,6 +29,12 @@ function summary(type: string, body: any): string {
     case 'audit': return `Audit: ${body.kind}`
     case 'query': return `Live query on vote #${body.manifest}: by ${body.descriptor.groupBy.join(', ') || 'total'}`
     case 'snapshot': return `Live snapshot fingerprint for vote #${body.manifest}`
+    case 'received': return `Everything received for vote #${body.manifest}: one fingerprint`
+    case 'cutoff': return `Cutoff for vote #${body.manifest}, drawn from public randomness`
+    case 'collective': return `Collective registered: ${body.collective ?? ''}`
+    case 'stance': return `A collective’s choice on vote #${body.manifest}`
+    case 'follows': return `Collectives’ approximate followings at the close of vote #${body.manifest}`
+    case 'registry': return `The account registry’s log, fixed as of ${formatDate(body.at)}`
     default: return type
   }
 }

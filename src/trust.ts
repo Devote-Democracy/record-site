@@ -5,7 +5,20 @@ export const TRUST: Record<string, Record<string, string>> = {
   },
   membership: { 'semaphore-v4': 'One vote per person: anonymous membership proofs with a one-time code per bill.' },
   encryption: { 'hpke-xwing-v1': 'During the vote: rows encrypted (post-quantum hybrid) so only the attested counting program can read them.' },
-  tally: { 'reveal-and-count-v1': 'Results: every counted row is published at close and anyone can recount.' },
+  record: {
+    'bound-record-v1': 'Your own record: each phone can check, against one published fingerprint, that every ballot it sent was received. Nothing is published per ballot.',
+    'bound-record-v2': 'Your own record: each phone can check, against one published fingerprint, that every ballot and every follow instruction it sent was received. Nothing is published per ballot.',
+  },
+  transport: { 'ohttp-v1': 'Sending: ballots travel through a relay, so the counting service never sees where they came from.' },
+  tally: {
+    'reveal-and-count-v1': 'Results: every counted row is published at close and anyone can recount.',
+    'prio3-bound-v1': 'Results: each ballot is split in two, and two separate programs add up their halves. Neither can read a vote on its own.',
+    'prio3-bound-v2': 'Results: each ballot is split in two, and two separate programs add up their halves. Neither can read a vote on its own.',
+  },
+  cutoff: { 'hidden-cutoff-v1': 'Closing time: the exact cutoff falls in the last hours before the published close and is drawn from public randomness afterwards, so nobody can time a last-minute change.' },
+  release: { 'release-v1': 'Sealed records: for 90 days nobody, the voter included, can open a voter’s own record, so a vote can’t be sold or checked under pressure.' },
+  delegation: { 'standing-v1': 'Following: a voter can let a collective’s public choice count where they don’t vote themselves.' },
+  stance: { 'stance-v1': 'Collectives’ choices: public, signed, and fixed before voters’ last chance to override them.' },
   disclosure: { 'sdc-kl-v1': 'Privacy: published groups are large and mixed enough that no one can be singled out.' },
   slice: { 'confidential-space-dp-v1': 'Live and detailed statistics: computed inside attested hardware, with small groups hidden and noise added.' },
 }
@@ -22,4 +35,4 @@ export function trustLines(schemes: Record<string, string | string[]> | undefine
 
 const FIELD_LABELS: Record<string, string> = { area: 'Area', age: 'Age', ageBand: 'Age', ethnicity: 'Ethnicity', religion: 'Religion', sex: 'Sex', disability: 'Disability' }
 const LEVEL_LABELS: Record<string, string> = { constituency: 'constituency', region: 'region', nation: 'nation', '5y': '5-year bands', '10y': '10-year bands', '20y': '20-year bands', detailed: 'detailed', broad: 'broad groups' }
-export const tableTitle = (t: { rowType: string; dimension?: string; field: string; level: string }) => `${FIELD_LABELS[t.dimension ?? t.field] ?? t.dimension ?? t.field} (${LEVEL_LABELS[t.level] ?? t.level})`
+export const tableTitle = (t: { rowType?: string; dimension?: string; field: string; level: string }) => `${FIELD_LABELS[t.dimension ?? t.field] ?? t.dimension ?? t.field} (${LEVEL_LABELS[t.level] ?? t.level})`
