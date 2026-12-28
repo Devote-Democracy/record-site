@@ -1,3 +1,5 @@
+const SPLIT = 'Results: each ballot is split in two, and two separate programs add up their halves. Neither can read a vote on its own.'
+
 /** Plain-English labels for the schemes a stage's manifest names (SPEC.md section 5). */
 export const TRUST: Record<string, Record<string, string>> = {
   admission: {
@@ -12,8 +14,10 @@ export const TRUST: Record<string, Record<string, string>> = {
   transport: { 'ohttp-v1': 'Sending: ballots travel through a relay, so the counting service never sees where they came from.' },
   tally: {
     'reveal-and-count-v1': 'Results: every counted row is published at close and anyone can recount.',
-    'prio3-bound-v1': 'Results: each ballot is split in two, and two separate programs add up their halves. Neither can read a vote on its own.',
-    'prio3-bound-v2': 'Results: each ballot is split in two, and two separate programs add up their halves. Neither can read a vote on its own.',
+    'prio3-bound-v1': SPLIT,
+    'prio3-bound-v2': SPLIT,
+    'prio3-bound-sha256-v1': SPLIT,
+    'prio3-bound-sha256-v2': SPLIT,
   },
   cutoff: { 'hidden-cutoff-v1': 'Closing time: the exact cutoff falls in the last hours before the published close and is drawn from public randomness afterwards, so nobody can time a last-minute change.' },
   release: { 'release-v1': 'Sealed records: for 90 days nobody, the voter included, can open a voter’s own record, so a vote can’t be sold or checked under pressure.' },

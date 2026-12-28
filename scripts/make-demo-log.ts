@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import {
   ballotMessage,
-  BOUND_SCHEMES,
+  BOUND_SCHEMES_SHA256,
   buildEntryBundle,
   BUILDS_SCHEME,
   canonicalBytes,
@@ -177,7 +177,7 @@ const tableFields = { area: [{ level: 'nation', values: ['E92000001', 'S92000003
 const bound: Envelope = {
   v: 1,
   type: 'manifest',
-  schemes: { ...BOUND_SCHEMES, builds: BUILDS_SCHEME },
+  schemes: { ...BOUND_SCHEMES_SHA256, builds: BUILDS_SCHEME },
   body: {
     stageId: 'demo-bill-2-third-reading',
     billKey: 'demo-bill-2',

@@ -1,4 +1,4 @@
-import { approvedBuilds, checkBuilds, checkReceivedStage, checkTallyStage, recountStage, usesBuilds, type StageRecount } from '@devotedemocracy/record-verifier'
+import { approvedBuilds, checkBuilds, checkReceivedStage, checkTallyStage, isTallyScheme, recountStage, usesBuilds, type StageRecount } from '@devotedemocracy/record-verifier'
 import { Play } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -131,7 +131,8 @@ function BoundChecks({ index, open }: { index: number; open: boolean }) {
   const received = checkReceivedStage(entries, index)
   const errors = received.issues.filter((i) => i.severity === 'error')
   const counted = entries.some((e) => e.envelope.type === 'tally' && e.envelope.body.manifest === index)
-  if (counted && entries[index]?.envelope.schemes?.tally === 'prio3-bound-v1') errors.push(...checkTallyStage(entries, index).issues.filter((i) => i.severity === 'error'))
+  const known = isTallyScheme(entries[index]?.envelope.schemes?.tally)
+  if (counted && known) errors.push(...checkTallyStage(entries, index).issues.filter((i) => i.severity === 'error'))
   const settled = received.received !== null && counted
   return (
     <section className="card p-6">
@@ -139,7 +140,7 @@ function BoundChecks({ index, open }: { index: number; open: boolean }) {
       <ul className="mt-4 space-y-2">
         <Check ok>This vote’s rules were fixed in the record when it opened, and can’t have changed since.</Check>
         <Check ok={received.received ? true : null}>{received.received ? 'One fingerprint covers every ballot received. Each voter’s phone checks its own ballots against it.' : 'At close, one fingerprint of every ballot received appears here, and each voter’s phone checks its own ballots against it.'}</Check>
-        <Check ok={settled ? errors.length === 0 : null}>{settled ? 'The published result follows this vote’s rules: its totals and tables agree, and no small group is shown.' : 'The result will be checked against these rules once it’s published.'}</Check>
+        <Check ok={settled && known ? errors.length === 0 : null}>{settled && !known ? 'This page is too old to check this vote’s result. Try again later, or use the open-source checker.' : settled ? 'The published result follows this vote’s rules: its totals and tables agree, and no small group is shown.' : 'The result will be checked against these rules once it’s published.'}</Check>
       </ul>
       {!open && errors.length > 0 && <div className="mt-4"><Notice tone="bad">{errors.length} problem{errors.length === 1 ? '' : 's'} found: {errors.slice(0, 5).map((e) => e.message).join(' · ')}</Notice></div>}
       <p className="mt-4 text-sm text-slate-500">Publishing ballots, even anonymous ones, would let someone prove how they voted to a person paying or pressing them. So nobody can recount these votes ballot by ballot: that the count itself was run correctly rests, for now, on two separate programs in attested hardware.</p>
