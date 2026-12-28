@@ -36,6 +36,7 @@ npm run build && npx wrangler deploy
 The record's keys, for anyone checking it independently:
 - Log: `record.devotedemocracy.com/log/v1+0834d4ff+AbbsGtORKmrJITKGOAfNsKXnaJT7g/2jm4C6NiqvDM3w`
 - Witness: `witness.devotedemocracy.com/w1+07c1b251+BEUi+0pgTE0UdcXBlE8Lz43kG8PzVeG0oLp3d8GRbwFj`
+- Second witness, on another provider (from 28 Dec 2026): `witness2.devotedemocracy.com/w2+55df0d97+BDVFxRg8kxTjD33g3RC6XnrN7i9KfUf7Xa/P5xDyJ/c9`
 - Tiles: `https://storage.googleapis.com/devote-public-record/log/v1/`
 
 ## Licence
