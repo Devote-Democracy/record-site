@@ -213,7 +213,23 @@ const sig = new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, logKey.
 const note = `${text}\n— ${LOG_ORIGIN} ${toBase64(concat(await noteKeyId(LOG_ORIGIN, logPub), sig))}\n`
 
 const write = (path: string, data: Uint8Array | string) => { const p = join(OUT, path); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, data) }
-write('checkpoint', note)
+
+// Two witnesses countersign it (C2SP cosignature/v1).
+const witnessLines: string[] = []
+const witnessKeys: string[] = []
+for (const name of ['witness.demo/w1', 'witness2.demo/w2']) {
+  const pair = (await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify'])) as CryptoKeyPair
+  const typed = concat(new Uint8Array([4]), new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey)))
+  const id = new Uint8Array(await crypto.subtle.digest('SHA-256', concat(enc.encode(`${name}\n`), typed) as BufferSource)).subarray(0, 4)
+  const time = Math.floor(Date.now() / 1000)
+  const at = new Uint8Array(8)
+  new DataView(at.buffer).setBigUint64(0, BigInt(time))
+  const cosig = new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, pair.privateKey, enc.encode(`cosignature/v1\ntime ${time}\n${text}`)))
+  witnessLines.push(`— ${name} ${toBase64(concat(id, at, cosig))}\n`)
+  witnessKeys.push(`${name}+${Array.from(id, (b) => b.toString(16).padStart(2, '0')).join('')}+${toBase64(typed)}`)
+}
+write('checkpoint', note + witnessLines.join(''))
+write('witnesses.txt', witnessKeys.join('\n'))
 for (let t = 0; t * TILE_WIDTH < raw.length; t++) {
   const slice = raw.slice(t * TILE_WIDTH, (t + 1) * TILE_WIDTH)
   write(entryBundlePath(t, slice.length), buildEntryBundle(slice))

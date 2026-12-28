@@ -1,6 +1,6 @@
-import { httpFetcher, LOG_ORIGIN, parseVerifierKey, readLog, type LogSnapshot } from '@devotedemocracy/record-verifier'
+import { cosignatureTime, httpFetcher, LOG_ORIGIN, parseCosignatureKey, parseVerifierKey, readLog, type LogSnapshot } from '@devotedemocracy/record-verifier'
 import { createContext, use, useEffect, useState, type ReactNode } from 'react'
-import { LOG_BASE_URL, logKey } from './config.ts'
+import { LOG_BASE_URL, logKey, witnessKeys } from './config.ts'
 
 /**
  * Loads the whole log once, in the browser: fetches the signed checkpoint and every entry,
@@ -12,7 +12,10 @@ export type RecordState =
   | { status: 'unconfigured' }
   | { status: 'empty' }
   | { status: 'error'; error: string }
-  | { status: 'ok'; log: LogSnapshot; verifiedAt: Date; keyString: string }
+  | { status: 'ok'; log: LogSnapshot; witnesses: Witnessed[]; verifiedAt: Date; keyString: string }
+
+/** A witness, and when it countersigned this checkpoint (null: it hasn't, or its signature doesn't check out). */
+export type Witnessed = { name: string; at: Date | null }
 
 const Ctx = createContext<RecordState>({ status: 'loading' })
 export const useRecord = () => use(Ctx)
@@ -28,7 +31,12 @@ export function RecordProvider({ children }: { children: ReactNode }) {
         const fetcher = httpFetcher(LOG_BASE_URL)
         try { await fetcher('checkpoint') } catch { return setState({ status: 'empty' }) }
         const log = await readLog(fetcher, await parseVerifierKey(keyString), LOG_ORIGIN)
-        if (!cancelled) setState({ status: 'ok', log, verifiedAt: new Date(), keyString })
+        const witnesses = await Promise.all((await witnessKeys()).map(async (k): Promise<Witnessed> => {
+          const key = await parseCosignatureKey(k)
+          const time = await cosignatureTime(log.noteText, key)
+          return { name: key.name, at: time === null ? null : new Date(time * 1000) }
+        }))
+        if (!cancelled) setState({ status: 'ok', log, witnesses, verifiedAt: new Date(), keyString })
       } catch (e) {
         if (!cancelled) setState({ status: 'error', error: e instanceof Error ? e.message : String(e) })
       }

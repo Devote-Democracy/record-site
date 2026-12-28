@@ -10,13 +10,16 @@ export default function HowPage() {
       <Section title="1. One public log that can only grow">
         Every vote’s rules, a fingerprint of everything received for it, and its result are entries in one append-only log. Its state is summed up in a signed checkpoint, and checkpoints are fixed in Bitcoin every hour and Ethereum every day. Changing or removing anything afterwards would break those fingerprints for everyone to see. The service that keeps voting accounts has its own private log, and its fingerprint goes in here too, so that log can’t be quietly rewritten either.
       </Section>
-      <Section title="2. Private ballots, one per person">
+      <Section title="2. Two programs that watch it">
+        They are called witnesses, and they countersign each checkpoint. Each keeps its own memory of what it last signed, and refuses to sign a record that doesn’t contain all of it. They run at two different companies, with separate keys, so taking over one isn’t enough to rewrite the record unnoticed. Devote runs both, so they guard against a break-in, not against Devote itself. For that, there are the copies in Bitcoin and Ethereum.
+      </Section>
+      <Section title="3. Private ballots, one per person">
         Your phone signs each ballot with a voting key that belongs to one verified person but carries no name. Only that key’s last ballot counts, so nobody can vote twice. Ballots travel through a relay, so the counting service can’t tell where they came from.
       </Section>
-      <Section title="3. Sealed until the vote closes">
+      <Section title="4. Sealed until the vote closes">
         Each ballot is split into two halves, sealed for two separate programs. Neither can read a vote on its own, and together they produce only totals and breakdowns of large, mixed groups. No single ballot is ever published, and nobody (you included) can open your own record for 90 days, so a vote can’t be sold or checked under pressure.
       </Section>
-      <Section title="4. Check your own ballot">
+      <Section title="5. Check your own ballot">
         After the close, your phone checks that every ballot it sent is in the published fingerprint, and that the one that counted is the last you cast in time. Anyone can check, here or with the open-source verifier, that a result follows the rules fixed when its vote opened.
       </Section>
       <section className="card p-6">

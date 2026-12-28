@@ -2,7 +2,7 @@ import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { ChoiceBar } from '../components/Bars.tsx'
 import { Check, WithRecord } from '../components/Status.tsx'
-import { formatDate, isOpen, useRecord } from '../record.tsx'
+import { formatDate, isOpen, useRecord, type Witnessed } from '../record.tsx'
 
 export default function HomePage() {
   return (
@@ -32,7 +32,7 @@ function Lede() {
 function Verified() {
   const state = useRecord()
   if (state.status !== 'ok') return null
-  const { log, verifiedAt } = state
+  const { log, witnesses, verifiedAt } = state
   const anchors = log.entries.filter((e) => e.envelope.type === 'anchor').length
   return (
     <section className="card p-6">
@@ -41,11 +41,21 @@ function Verified() {
         <Check ok>The latest checkpoint is signed by the record’s published key ({log.checkpoint.origin}).</Check>
         <Check ok>All {log.checkpoint.size.toLocaleString()} entries downloaded, each well formed and in canonical form.</Check>
         <Check ok>Together they hash to the signed root, so none was changed, removed or reordered.</Check>
+        {witnesses.length > 0 && <Check ok={witnesses.every((w) => w.at) ? true : null}>{witnessLine(witnesses)}</Check>}
         <Check ok={anchors > 0 ? true : null}>{anchors > 0 ? `${anchors} anchors in Bitcoin and Ethereum fix earlier checkpoints in public chains.` : 'Anchors in Bitcoin and Ethereum will appear here once published.'}</Check>
       </ul>
       <p className="mt-4 text-xs text-slate-500">Checked {verifiedAt.toLocaleString('en-GB')}. Want to check without this site? <Link to="/how-it-works">Use the open-source verifier</Link>.</p>
     </section>
   )
+}
+
+/** A missing signature is normal for a few minutes after an entry is added, so it is never shown as a failure, or hidden. */
+function witnessLine(witnesses: Witnessed[]): string {
+  const signed = witnesses.filter((w) => w.at)
+  const all = witnesses.length === 1 ? 'the witness' : witnesses.length === 2 ? 'both witnesses' : `all ${witnesses.length} witnesses`
+  if (signed.length === witnesses.length) return `Countersigned by ${all}, separate programs that refuse to sign a record that was changed.`
+  const missing = witnesses.filter((w) => !w.at).map((w) => w.name).join(' and ')
+  return `Not countersigned yet by ${missing}. This is normal for up to an hour after a new entry. If it lasts longer, ask us why.`
 }
 
 function Stages() {

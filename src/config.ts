@@ -6,6 +6,12 @@ export const SPEC_URL = 'https://github.com/Devote-Democracy/record-verifier/blo
 export const VERIFIER_URL = 'https://github.com/Devote-Democracy/record-verifier'
 export const SITE_SOURCE_URL = 'https://github.com/Devote-Democracy/record-site'
 
+/** The verifier keys of the witnesses that countersign the record's checkpoints. */
+export async function witnessKeys(): Promise<string[]> {
+  const keys = DEMO ? await (await fetch('/demo/witnesses.txt')).text() : (import.meta.env.VITE_WITNESS_KEYS ?? '')
+  return keys.split(/[;\n]/).map((k: string) => k.trim()).filter(Boolean)
+}
+
 export async function logKey(): Promise<string> {
   if (DEMO) return (await (await fetch('/demo/key.txt')).text()).trim()
   return import.meta.env.VITE_LOG_KEY ?? ''
