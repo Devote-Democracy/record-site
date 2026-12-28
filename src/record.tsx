@@ -1,21 +1,29 @@
-import { cosignatureTime, httpFetcher, LOG_ORIGIN, parseCosignatureKey, parseVerifierKey, readLog, type LogSnapshot } from '@devotedemocracy/record-verifier'
+import { compareCopy, cosignatureTime, httpFetcher, LOG_ORIGIN, parseCosignatureKey, parseVerifierKey, readLogFrom, type CopyComparison, type LogSnapshot } from '@devotedemocracy/record-verifier'
 import { createContext, use, useEffect, useState, type ReactNode } from 'react'
-import { LOG_BASE_URL, logKey, witnessKeys } from './config.ts'
+import { COPY_BASE_URL, LOG_BASE_URL, logKey, witnessKeys } from './config.ts'
 
 /**
  * Loads the whole log once, in the browser: fetches the signed checkpoint and every entry,
  * checks the signature, that each entry is canonical and valid, and that they hash to the
- * signed root. Nothing on the page comes from anywhere else.
+ * signed root. Nothing on the page comes from anywhere else. If the log's own server fails any of
+ * it, the copy is read instead, and the page says so.
  */
 export type RecordState =
   | { status: 'loading' }
   | { status: 'unconfigured' }
   | { status: 'empty' }
   | { status: 'error'; error: string }
-  | { status: 'ok'; log: LogSnapshot; witnesses: Witnessed[]; verifiedAt: Date; keyString: string }
+  | { status: 'ok'; log: LogSnapshot; witnesses: Witnessed[]; copy: Copy; verifiedAt: Date; keyString: string }
 
 /** A witness, and when it countersigned this checkpoint (null: it hasn't, or its signature doesn't check out). */
 export type Witnessed = { name: string; at: Date | null }
+
+/**
+ * The copy with another company. `used`: the record's own server failed, so this page shows the copy.
+ * Otherwise how it compares; `unread`: it couldn't be read, or isn't signed as it should be. Null: this site has no copy to ask.
+ */
+export type Copy = { state: 'used'; why: string } | CopyComparison | { state: 'unread'; why: string } | null
+const OWN = 'its own server'
 
 const Ctx = createContext<RecordState>({ status: 'loading' })
 export const useRecord = () => use(Ctx)
@@ -28,15 +36,20 @@ export function RecordProvider({ children }: { children: ReactNode }) {
       const keyString = await logKey()
       if (!LOG_BASE_URL || !keyString) return setState({ status: 'unconfigured' })
       try {
-        const fetcher = httpFetcher(LOG_BASE_URL)
-        try { await fetcher('checkpoint') } catch { return setState({ status: 'empty' }) }
-        const log = await readLog(fetcher, await parseVerifierKey(keyString), LOG_ORIGIN)
+        const own = httpFetcher(LOG_BASE_URL), copy = COPY_BASE_URL ? httpFetcher(COPY_BASE_URL) : null
+        // nothing published anywhere is an empty record, not a failed one
+        const published = await Promise.any([own, copy].map(async (f) => { if (!f) throw new Error(); await f('checkpoint') })).then(() => true, () => false)
+        if (!published) return setState({ status: 'empty' })
+        const key = await parseVerifierKey(keyString)
+        const { log, source, failed } = await readLogFrom([{ name: OWN, fetcher: own }, ...(copy ? [{ name: 'its copy', fetcher: copy }] : [])], key, LOG_ORIGIN)
+        const compared: Copy = source !== OWN ? { state: 'used', why: failed[0]!.error.message }
+          : copy ? await compareCopy(copy, key, LOG_ORIGIN, log).catch((e: Error) => ({ state: 'unread' as const, why: e.message })) : null
         const witnesses = await Promise.all((await witnessKeys()).map(async (k): Promise<Witnessed> => {
           const key = await parseCosignatureKey(k)
           const time = await cosignatureTime(log.noteText, key)
           return { name: key.name, at: time === null ? null : new Date(time * 1000) }
         }))
-        if (!cancelled) setState({ status: 'ok', log, witnesses, verifiedAt: new Date(), keyString })
+        if (!cancelled) setState({ status: 'ok', log, witnesses, copy: compared, verifiedAt: new Date(), keyString })
       } catch (e) {
         if (!cancelled) setState({ status: 'error', error: e instanceof Error ? e.message : String(e) })
       }

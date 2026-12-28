@@ -1,8 +1,8 @@
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { ChoiceBar } from '../components/Bars.tsx'
-import { Check, WithRecord } from '../components/Status.tsx'
-import { formatDate, isOpen, useRecord, type Witnessed } from '../record.tsx'
+import { Check, Notice, WithRecord } from '../components/Status.tsx'
+import { formatDate, isOpen, useRecord, type Copy, type Witnessed } from '../record.tsx'
 
 export default function HomePage() {
   return (
@@ -32,16 +32,19 @@ function Lede() {
 function Verified() {
   const state = useRecord()
   if (state.status !== 'ok') return null
-  const { log, witnesses, verifiedAt } = state
+  const { log, witnesses, copy, verifiedAt } = state
   const anchors = log.entries.filter((e) => e.envelope.type === 'anchor').length
   return (
     <section className="card p-6">
       <h2 className="text-xl">Checked in your browser</h2>
+      {copy?.state === 'used' && <div className="mt-4"><Notice tone="bad">The record’s own server didn’t give a record that checks ({copy.why}). This page shows the copy kept by another company, which passes every check below. It may be a few minutes behind.</Notice></div>}
+      {copy?.state === 'differs' && <div className="mt-4"><Notice tone="bad">The copy kept by another company holds a different record, signed with the same key. That should never happen: please tell us, and don’t rely on either until it’s explained.</Notice></div>}
       <ul className="mt-4 space-y-2">
         <Check ok>The latest checkpoint is signed by the record’s published key ({log.checkpoint.origin}).</Check>
         <Check ok>All {log.checkpoint.size.toLocaleString()} entries downloaded, each well formed and in canonical form.</Check>
         <Check ok>Together they hash to the signed root, so none was changed, removed or reordered.</Check>
         {witnesses.length > 0 && <Check ok={witnesses.every((w) => w.at) ? true : null}>{witnessLine(witnesses)}</Check>}
+        {copy && copy.state !== 'used' && <Check ok={copy.state === 'same' ? true : copy.state === 'differs' ? false : null}>{copyLine(copy, log.checkpoint.size)}</Check>}
         <Check ok={anchors > 0 ? true : null}>{anchors > 0 ? `${anchors} anchors in Bitcoin and Ethereum fix earlier checkpoints in public chains.` : 'Anchors in Bitcoin and Ethereum will appear here once published.'}</Check>
       </ul>
       <p className="mt-4 text-xs text-slate-500">Checked {verifiedAt.toLocaleString('en-GB')}. Want to check without this site? <Link to="/how-it-works">Use the open-source verifier</Link>.</p>
@@ -56,6 +59,18 @@ function witnessLine(witnesses: Witnessed[]): string {
   if (signed.length === witnesses.length) return `Countersigned by ${all}, separate programs that refuse to sign a record that was changed.`
   const missing = witnesses.filter((w) => !w.at).map((w) => w.name).join(' and ')
   return `Not countersigned yet by ${missing}. This is normal for up to an hour after a new entry. If it lasts longer, ask us why.`
+}
+
+/** A copy a few minutes behind, or a checkpoint cached a moment longer than it, is normal. Neither is a failure, and neither is hidden. */
+function copyLine(copy: Exclude<Copy, null | { state: 'used' }>, size: number): string {
+  if (copy.state === 'same') {
+    return copy.size === size
+      ? 'A copy kept by another company holds exactly the same record.'
+      : `A copy kept by another company holds the same record up to entry ${copy.size.toLocaleString()}. It catches up every few minutes.`
+  }
+  if (copy.state === 'differs') return 'The copy kept by another company holds a different record.'
+  if (copy.state === 'ahead') return `The copy kept by another company already has ${copy.size.toLocaleString()} entries. Reload in a minute: if this page still shows fewer, please tell us.`
+  return 'The copy kept by another company couldn’t be checked just now. Everything else here was.'
 }
 
 function Stages() {

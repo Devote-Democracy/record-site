@@ -212,7 +212,9 @@ const text = `${LOG_ORIGIN}\n${raw.length}\n${toBase64(root)}\nDEMO: synthetic d
 const sig = new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, logKey.privateKey, enc.encode(text)))
 const note = `${text}\n— ${LOG_ORIGIN} ${toBase64(concat(await noteKeyId(LOG_ORIGIN, logPub), sig))}\n`
 
-const write = (path: string, data: Uint8Array | string) => { const p = join(OUT, path); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, data) }
+const write = (path: string, data: Uint8Array | string) => { const p = join(OUT, path); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, data)
+  // the copy with another company
+  const c = join(OUT, '../demo-copy', path); mkdirSync(dirname(c), { recursive: true }); writeFileSync(c, data) }
 
 // Two witnesses countersign it (C2SP cosignature/v1).
 const witnessLines: string[] = []

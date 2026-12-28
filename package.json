@@ -17,7 +17,7 @@
     "preview": "vite build && vite preview"
   },
   "dependencies": {
-    "@devotedemocracy/record-verifier": "github:Devote-Democracy/record-verifier#e109d7b",
+    "@devotedemocracy/record-verifier": "github:Devote-Democracy/record-verifier#677061f",
     "@semaphore-protocol/proof": "^4.14.5",
     "lucide-react": "0.577.0",
     "react": "19.3.0",
