@@ -22,6 +22,7 @@ export const TRUST: Record<string, Record<string, string>> = {
   cutoff: { 'hidden-cutoff-v1': 'Closing time: the exact cutoff falls in the last hours before the published close and is drawn from public randomness afterwards, so nobody can time a last-minute change.' },
   release: { 'release-v1': 'Sealed records: for 90 days nobody, the voter included, can open a voter’s own record, so a vote can’t be sold or checked under pressure.' },
   builds: { 'app-builds-v1': 'App versions: this vote takes ballots only from released versions of the app listed in this record. A changed app could still claim to be one of them, so this keeps old versions out, not determined cheats.' },
+  proof: { 'proof-draw-v1': 'Proof of the count: results come out at once, and public randomness picks each month which ones must be proven. Some votes always are.' },
   delegation: { 'standing-v1': 'Following: a voter can let a collective’s public choice count where they don’t vote themselves.' },
   stance: { 'stance-v1': 'Collectives’ choices: public, signed, and fixed before voters’ last chance to override them.' },
   disclosure: { 'sdc-kl-v1': 'Privacy: published groups are large and mixed enough that no one can be singled out.' },

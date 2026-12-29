@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { ChoiceBar } from '../components/Bars.tsx'
+import { ProofSummary } from '../components/Proof.tsx'
 import { Check, Notice, WithRecord } from '../components/Status.tsx'
 import { formatDate, isOpen, useRecord, type Copy, type Witnessed } from '../record.tsx'
 
@@ -13,6 +14,7 @@ export default function HomePage() {
       </section>
       <WithRecord>
         <Verified />
+        <ProofSummary />
         <Stages />
       </WithRecord>
     </div>

@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { WithRecord } from '../components/Status.tsx'
 import { formatDate, useRecord } from '../record.tsx'
 
-const TYPES = ['all', 'manifest', 'admission', 'revocation', 'ballot', 'reveal', 'tally', 'snapshot', 'query', 'audit', 'appBuild', 'builds', 'anchor', 'received', 'cutoff', 'collective', 'stance', 'follows', 'registry'] as const
+const TYPES = ['all', 'manifest', 'admission', 'revocation', 'ballot', 'reveal', 'tally', 'snapshot', 'query', 'audit', 'appBuild', 'builds', 'anchor', 'received', 'cutoff', 'draw', 'drawResult', 'proof', 'collective', 'stance', 'follows', 'registry'] as const
 const PAGE = 50
 
 export default function EntriesPage() {
@@ -32,6 +32,9 @@ function summary(type: string, body: any): string {
     case 'snapshot': return `Live snapshot fingerprint for vote #${body.manifest}`
     case 'received': return `Everything received for vote #${body.manifest}: one fingerprint`
     case 'cutoff': return `Cutoff for vote #${body.manifest}, drawn from public randomness`
+    case 'draw': return `Draw of results to prove, at ${formatDate(body.drawAt)}`
+    case 'drawResult': return `Picked by the draw at entry #${body.draw}: ${body.drawn.length ? body.drawn.map((m: number) => `vote #${m}`).join(', ') : 'nothing to pick from'}`
+    case 'proof': return `Proof for vote #${body.manifest}`
     case 'collective': return `Collective registered: ${body.collective ?? ''}`
     case 'stance': return `A collective’s choice on vote #${body.manifest}`
     case 'follows': return `Collectives’ approximate followings at the close of vote #${body.manifest}`

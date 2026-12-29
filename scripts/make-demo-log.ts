@@ -9,25 +9,34 @@ import { dirname, join } from 'node:path'
 import {
   ballotMessage,
   BOUND_SCHEMES_SHA256,
+  buildDrawResult,
   buildEntryBundle,
+  buildReceivedTree,
   BUILDS_SCHEME,
   canonicalBytes,
   checkBoundManifest,
+  checkTallyStage,
   commitment,
   concat,
+  drandRoundAt,
+  disclosureOf,
+  dummyLeaf,
   entryBundlePath,
   leafHash,
   LOG_ORIGIN,
   noteKeyId,
+  PROOF_DRAW_SCHEME,
   recountStage,
   rootHash,
   signedPayload,
   TILE_WIDTH,
   toBase64,
   toBase64Url,
+  validateEnvelope,
   verifierKeyString,
   type Envelope,
   type LoggedEntry,
+  type ProofRule,
 } from '@devotedemocracy/record-verifier'
 import { releaseSemaphore, semaphoreMessage, semaphoreScope } from '@devotedemocracy/record-verifier/semaphore'
 import { Group } from '@semaphore-protocol/group'
@@ -204,6 +213,60 @@ if (wrong.length) throw new Error(`the demo's bound manifest doesn't check: ${wr
 const boundIndex = add(bound)
 const fixed = add({ v: 1, type: 'appBuild', body: { platform: 'android', version: '0.0.1-demo', build: '2', sha256: '2'.repeat(64), repository: 'DEMO' } })
 add({ v: 1, type: 'builds', body: { scheme: BUILDS_SCHEME, manifest: boundIndex, add: [fixed], remove: [1], reason: 'DEMO: version 0.0.0 lost receipts when it went offline; 0.0.1 fixes it.' } })
+
+// Proofs by draw (SPEC.md section 22): closed votes in every state a proof can be in. The proofs and the public randomness are made up.
+const hex = (n: number) => Array.from(rand(n), (b) => b.toString(16).padStart(2, '0')).join('')
+const digest = () => hex(32)
+let vote = 2
+async function closedVote(title: string, days: number, proof: ProofRule, result: 'counted' | 'none' = 'counted') {
+  const n = ++vote
+  const m = add({
+    ...bound,
+    schemes: { ...BOUND_SCHEMES_SHA256, proof: PROOF_DRAW_SCHEME },
+    body: {
+      ...Object.fromEntries(Object.entries(bound.body).filter(([k]) => k !== 'builds')),
+      stageId: `demo-bill-${n}-third-reading`, billKey: `demo-bill-${n}`,
+      legislation: { id: `demo-bill-${n}`, jurisdiction: 'gb', title: `DEMO: ${title} (synthetic data)` },
+      opensAt: hour(-24 * (days + 3)), closesAt: hour(-24 * days), proof,
+    },
+  })
+  add({ v: 1, type: 'received', body: { ...(await buildReceivedTree(m, await Promise.all(Array.from({ length: 40 }, () => dummyLeaf())))).body } })
+  add({
+    v: 1, type: 'tally', body: {
+      manifest: m, scheme: BOUND_SCHEMES_SHA256.tally, beacon: digest(), receipts: [],
+      commitments: { csel: digest(), verifyA: digest(), verifyB: digest(), ta: { totals: digest(), area: digest() }, tb: { totals: digest(), area: digest() } },
+      ...(result === 'none' ? { result, reason: 'below-k', valid: 7, invalid: 0 } : { result, valid: 200, invalid: 0, totals: { aye: 120, no: 60, abstain: 20 }, marginals: 'ok',
+        tables: [{ id: 'area', field: 'area', level: 'nation', rows: [{ value: 'E92000001', counts: { aye: 90, no: 35, abstain: 12 } }, { value: 'S92000003', counts: { aye: 30, no: 25, abstain: 8 } }] }],
+        disclosureReport: { k: 10, l: 2, minChoiceSupport: 2, maxWithheldShare: disclosureOf(bound).maxWithheldShare, counted: 200, tables: [{ id: 'area', level: 'nation', groupsWithheld: 0, rowsWithheld: 0 }] } }),
+    },
+  })
+  return m
+}
+const receipts = () => ['selection', 'aggregation', 'aggregation', 'publish'].map((role, i) => ({ role, imageId: digest(), uri: `receipts/demo-${i}`, sha256: digest() }))
+const drawnRule: ProofRule = { when: 'drawn', count: 1, percent: 0 }
+await closedVote('Missed Proof Bill', 35, { when: 'always' })
+for (const t of ['First Drawn Bill', 'Second Drawn Bill', 'Third Drawn Bill']) await closedVote(t, 12, drawnRule)
+const drawAt = hour(-24 * 7)
+const draw = add({ v: 1, type: 'draw', body: { scheme: PROOF_DRAW_SCHEME, drawAt, count: 2, percent: 0 } })
+const drawSeconds = Date.parse(drawAt) / 1000
+const picked = await buildDrawResult(log, draw, {
+  drand: { round: drandRoundAt(drawSeconds), signature: hex(48) },
+  ethereum: { number: 24_000_000, hash: `0x${digest()}`, timestamp: drawSeconds + 5 },
+  bitcoin: { height: 930_000, hash: digest(), mediantime: drawSeconds + 900 },
+})
+add({ v: 1, type: 'drawResult', body: picked as Envelope['body'] })
+add({ v: 1, type: 'proof', body: { manifest: picked.drawn[0]!, receipts: receipts() } })
+await closedVote('Undrawn Bill', 2, drawnRule)
+await closedVote('Too Few Voters Bill', 2, drawnRule, 'none')
+for (const e of log) {
+  const checked = validateEnvelope(e.envelope)
+  if (!checked.ok) throw new Error(`demo entry ${e.index} isn't valid: ${checked.errors.join('; ')}`)
+}
+
+for (const e of log.filter((x) => x.envelope.type === 'tally' && x.envelope.body.scheme)) {
+  const wrong = checkTallyStage(log, e.envelope.body.manifest).issues.filter((i) => i.severity === 'error')
+  if (wrong.length) throw new Error(`the demo's result ${e.index} doesn't check: ${wrong.map((i) => i.message).join('; ')}`)
+}
 
 // Tiles and a signed checkpoint.
 const raw = log.map((e) => canonicalBytes(e.envelope))

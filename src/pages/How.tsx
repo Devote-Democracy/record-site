@@ -1,6 +1,8 @@
+import { useDraws } from '../components/Proof.tsx'
 import { SPEC_URL, VERIFIER_URL } from '../config.ts'
 
 export default function HowPage() {
+  const draws = useDraws()
   return (
     <article className="max-w-3xl space-y-8">
       <div>
@@ -25,7 +27,9 @@ export default function HowPage() {
       <section className="card p-6">
         <h2 className="text-xl">What this doesn’t prove, yet</h2>
         <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-slate-700 dark:text-slate-300">
-          <li>That the count was run correctly. For now that rests on two separate programs in attested hardware. A mathematical proof anyone can check is planned.</li>
+          {draws && draws.stages.length > 0
+            ? <li>That every count was run correctly. Public randomness picks some results each month to be proven mathematically, and each vote’s page says where it stands. The others rest on two separate programs in attested hardware.</li>
+            : <li>That the count was run correctly. For now that rests on two separate programs in attested hardware. A mathematical proof anyone can check is planned.</li>}
           <li>Who may vote. Devote decides that after identity verification, and the record doesn’t show it.</li>
           <li>Devote’s votes are advisory, not official elections, and people who vote on Devote are not a representative sample of the public.</li>
         </ul>
