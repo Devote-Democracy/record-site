@@ -1,5 +1,6 @@
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router'
+import { Anchors } from '../components/Anchors.tsx'
 import { ChoiceBar } from '../components/Bars.tsx'
 import { ProofSummary } from '../components/Proof.tsx'
 import { Check, Notice, WithRecord } from '../components/Status.tsx'
@@ -35,7 +36,6 @@ function Verified() {
   const state = useRecord()
   if (state.status !== 'ok') return null
   const { log, witnesses, copy, verifiedAt } = state
-  const anchors = log.entries.filter((e) => e.envelope.type === 'anchor').length
   return (
     <section className="card p-6">
       <h2 className="text-xl">Checked in your browser</h2>
@@ -47,7 +47,7 @@ function Verified() {
         <Check ok>Together they hash to the signed root, so none was changed, removed or reordered.</Check>
         {witnesses.length > 0 && <Check ok={witnesses.every((w) => w.at) ? true : null}>{witnessLine(witnesses)}</Check>}
         {copy && copy.state !== 'used' && <Check ok={copy.state === 'same' ? true : copy.state === 'differs' ? false : null}>{copyLine(copy, log.checkpoint.size)}</Check>}
-        <Check ok={anchors > 0 ? true : null}>{anchors > 0 ? `${anchors} anchors in Bitcoin and Ethereum fix earlier checkpoints in public chains.` : 'Anchors in Bitcoin and Ethereum will appear here once published.'}</Check>
+        <Anchors />
       </ul>
       <p className="mt-4 text-xs text-slate-500">Checked {verifiedAt.toLocaleString('en-GB')}. Want to check without this site? <Link to="/how-it-works">Use the open-source verifier</Link>.</p>
     </section>
