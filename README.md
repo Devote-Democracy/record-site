@@ -26,11 +26,13 @@ verifier key). See `.env.example`.
 
 ## Deploy
 
-Cloudflare Workers static assets (`wrangler.jsonc`), on `record.devotedemocracy.com`. The production
+Cloudflare Workers static assets (`wrangler.jsonc`), on `record.devotedemocracy.com`. One small piece of code runs
+there (`worker/index.ts`): it passes the log's entry files on, compressed (240 votes: 12 MB plain, about 24 KB). The browser checks
+those bytes like any others, and goes to the log's own server when they're missing or wrong. The production
 build reads the record's public address and log key from `.env.production` (public values).
 
 ```bash
-npm run build && npx wrangler deploy
+npm test && npm run build && npx wrangler deploy
 ```
 
 The record's keys, for anyone checking it independently:

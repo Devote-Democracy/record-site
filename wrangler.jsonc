@@ -1,13 +1,15 @@
 /**
- * record.devotedemocracy.com: a static site (no Worker code). Every check runs in the
- * visitor's browser against the public log; the site itself holds no data.
- * Not deployed yet: deploy once the log's public bucket and key exist (see README).
+ * record.devotedemocracy.com: a static site. Every check runs in the visitor's
+ * browser against the public log; the site itself holds no data. Its one piece of Worker code passes
+ * the log's entry files on, compressed (worker/index.ts).
  */
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "record-site",
-  "compatibility_date": "2026-10-25",
-  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" },
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-10-13",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./dist", "not_found_handling": "single-page-application", "run_worker_first": ["/log/*"] },
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "record.devotedemocracy.com", "custom_domain": true }]

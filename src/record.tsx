@@ -1,6 +1,6 @@
-import { compareCopy, cosignatureTime, httpFetcher, LOG_ORIGIN, parseCosignatureKey, parseVerifierKey, readLogFrom, usesProofDraw, type CopyComparison, type Envelope, type LogSnapshot } from '@devotedemocracy/record-verifier'
+import { compareCopy, cosignatureTime, httpFetcher, LOG_ORIGIN, parseCosignatureKey, parseVerifierKey, readLogFrom, usesProofDraw, type CopyComparison, type Envelope, type Fetcher, type LogSnapshot } from '@devotedemocracy/record-verifier'
 import { createContext, use, useEffect, useState, type ReactNode } from 'react'
-import { COPY_BASE_URL, LOG_BASE_URL, logKey, witnessKeys } from './config.ts'
+import { COPY_BASE_URL, FAST_BASE_URL, LOG_BASE_URL, logKey, witnessKeys } from './config.ts'
 
 /**
  * Loads the whole log once, in the browser: fetches the signed checkpoint and every entry,
@@ -25,6 +25,12 @@ export type Witnessed = { name: string; at: Date | null }
 export type Copy = { state: 'used'; why: string } | CopyComparison | { state: 'unread'; why: string } | null
 const OWN = 'its own server'
 
+/** The entry files the quick way, and anything else, or when that fails, from the log's own server. */
+function quick(own: Fetcher): Fetcher {
+  const fast = httpFetcher(FAST_BASE_URL)
+  return (path) => (path.startsWith('tile/entries/') ? fast(path).catch(() => own(path)) : own(path))
+}
+
 const Ctx = createContext<RecordState>({ status: 'loading' })
 export const useRecord = () => use(Ctx)
 
@@ -41,7 +47,7 @@ export function RecordProvider({ children }: { children: ReactNode }) {
         const published = await Promise.any([own, copy].map(async (f) => { if (!f) throw new Error(); await f('checkpoint') })).then(() => true, () => false)
         if (!published) return setState({ status: 'empty' })
         const key = await parseVerifierKey(keyString)
-        const { log, source, failed } = await readLogFrom([{ name: OWN, fetcher: own }, ...(copy ? [{ name: 'its copy', fetcher: copy }] : [])], key, LOG_ORIGIN)
+        const { log, source, failed } = await readLogFrom([...(FAST_BASE_URL ? [{ name: OWN, fetcher: quick(own) }] : []), { name: OWN, fetcher: own }, ...(copy ? [{ name: 'its copy', fetcher: copy }] : [])], key, LOG_ORIGIN)
         const compared: Copy = source !== OWN ? { state: 'used', why: failed[0]!.error.message }
           : copy ? await compareCopy(copy, key, LOG_ORIGIN, log).catch((e: Error) => ({ state: 'unread' as const, why: e.message })) : null
         const witnesses = await Promise.all((await witnessKeys()).map(async (k): Promise<Witnessed> => {
