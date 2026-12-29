@@ -1,8 +1,8 @@
 const COLOURS: Record<string, string> = { aye: 'bg-brand-500', no: 'bg-coral-brand', abstain: 'bg-slate-400' }
 const colour = (choice: string, i: number) => COLOURS[choice] ?? ['bg-violet-brand', 'bg-amber-400', 'bg-teal-500'][i % 3]
 
-/** A choice's display text: the manifest's choiceLabels if given, else the id capitalised. */
-export const choiceLabel = (c: string, labels?: Record<string, string>) => labels?.[c] ?? (c.charAt(0).toUpperCase() + c.slice(1)).replace(/-/g, ' ')
+/** A choice's display text: the manifest's choiceLabels if given (split-count votes have none), else the id capitalised. */
+export const choiceLabel = (c: string, labels?: Record<string, string>) => labels?.[c] ?? (c === 'dont-object' ? 'Don’t object' : (c.charAt(0).toUpperCase() + c.slice(1)).replace(/-/g, ' '))
 
 /** One stacked bar of counts by choice, with a legend. Small and readable at phone width. */
 export function ChoiceBar({ counts, choices, labels, legend = true }: { counts: Record<string, number>; choices: string[]; labels?: Record<string, string>; legend?: boolean }) {

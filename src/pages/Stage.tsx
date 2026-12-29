@@ -16,6 +16,13 @@ export default function StagePage() {
   )
 }
 
+/** What a vote on an instrument or a treaty decides, which its name doesn't say, by its stage's id. */
+const ABOUT: Record<string, string> = {
+  'si-negative': 'This instrument is law, or becomes law, unless Parliament objects in time.',
+  'si-affirmative': 'This instrument needs Parliament’s approval.',
+  treaty: 'The government can ratify this treaty unless Parliament objects in time.',
+}
+
 function Stage() {
   const state = useRecord()
   const index = Number(useParams().index)
@@ -34,6 +41,7 @@ function Stage() {
         <div className="mt-3 text-xs font-semibold tracking-wide text-slate-500 uppercase">{b.stage.label}</div>
         <h1 className="mt-1 text-3xl sm:text-4xl">{b.legislation.title}</h1>
         <p className="mt-2 text-slate-500">{formatDate(b.opensAt)} to {formatDate(b.closesAt)} · {isOpen(b) ? 'open now' : isUpcoming(b) ? 'not open yet' : 'closed'} · <Link to={`/entries/${index}`}>manifest #{index}</Link></p>
+        <p className="mt-2 text-sm">{ABOUT[b.stage.id] && `${ABOUT[b.stage.id]} `}Voters can choose: {b.choices.map((c: string) => choiceLabel(c, b.choiceLabels)).join(', ')}.</p>
       </div>
 
       <section className="card p-6">
@@ -80,7 +88,7 @@ function Stage() {
       <section className="card p-6">
         <h2 className="text-xl">How this vote is protected</h2>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-slate-700 dark:text-slate-300">
-          {trustLines(m.schemes).map((l) => <li key={l}>{l}</li>)}
+          {trustLines(m.schemes, b.proof).map((l) => <li key={l}>{l}</li>)}
         </ul>
         <p className="mt-3 text-xs text-slate-500">Disclosure rules: at least {b.disclosure.k} people and {b.disclosure.l} different choices in every published group.</p>
       </section>

@@ -22,18 +22,22 @@ export const TRUST: Record<string, Record<string, string>> = {
   cutoff: { 'hidden-cutoff-v1': 'Closing time: the exact cutoff falls in the last hours before the published close and is drawn from public randomness afterwards, so nobody can time a last-minute change.' },
   release: { 'release-v1': 'Sealed records: for 90 days nobody, the voter included, can open a voter’s own record, so a vote can’t be sold or checked under pressure.' },
   builds: { 'app-builds-v1': 'App versions: this vote takes ballots only from released versions of the app listed in this record. A changed app could still claim to be one of them, so this keeps old versions out, not determined cheats.' },
-  proof: { 'proof-draw-v1': 'Proof of the count: results come out at once, and public randomness picks each month which ones must be proven. Some votes always are.' },
+  proof: { 'proof-draw-v1': 'Proof of the count: results come out at once, and public randomness picks each month which ones must be proven. This vote is proven if it’s picked.' },
   delegation: { 'standing-v1': 'Following: a voter can let a collective’s public choice count where they don’t vote themselves.' },
   stance: { 'stance-v1': 'Collectives’ choices: public, signed, and fixed before voters’ last chance to override them.' },
   disclosure: { 'sdc-kl-v1': 'Privacy: published groups are large and mixed enough that no one can be singled out.' },
   slice: { 'confidential-space-dp-v1': 'Live and detailed statistics: computed inside attested hardware, with small groups hidden and noise added.' },
 }
 
-export function trustLines(schemes: Record<string, string | string[]> | undefined): string[] {
+const ALWAYS = 'Proof of the count: the result comes out at once, and this vote was promised a proof before it opened, whatever the monthly draw picks.'
+
+/** `proof`: the vote's own rule for its proof, if it has one. */
+export function trustLines(schemes: Record<string, string | string[]> | undefined, proof?: { when: string }): string[] {
   if (!schemes) return []
   const out: string[] = []
   for (const [port, id] of Object.entries(schemes)) {
     if (Array.isArray(id)) continue
+    if (id === 'proof-draw-v1' && proof?.when === 'always') { out.push(ALWAYS); continue }
     out.push(TRUST[port]?.[id] ?? `${port}: ${id}`)
   }
   return out
