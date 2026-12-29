@@ -258,6 +258,16 @@ add({ v: 1, type: 'drawResult', body: picked as Envelope['body'] })
 add({ v: 1, type: 'proof', body: { manifest: picked.drawn[0]!, receipts: receipts() } })
 await closedVote('Undrawn Bill', 2, drawnRule)
 await closedVote('Too Few Voters Bill', 2, drawnRule, 'none')
+// A vote from before proofs by draw: its count is published only with its proofs, and it has none.
+const held = add({
+  ...bound,
+  schemes: { ...BOUND_SCHEMES_SHA256 },
+  body: {
+    ...Object.fromEntries(Object.entries(bound.body).filter(([k]) => k !== 'builds')), stageId: 'demo-bill-h-second-reading', billKey: 'demo-bill-h',
+    legislation: { id: 'demo-bill-h', jurisdiction: 'gb', title: 'DEMO: Held Back Bill (synthetic data)' }, opensAt: hour(-24 * 6), closesAt: hour(-24 * 3),
+  },
+})
+add({ v: 1, type: 'received', body: { ...(await buildReceivedTree(held, await Promise.all(Array.from({ length: 40 }, () => dummyLeaf())))).body } })
 // A vote that takes collectives' choices (SPEC.md section 17), written but not open yet.
 const upcoming = { opensAt: hour(24), closesAt: hour(24 * 10) }
 const standing: Envelope = {

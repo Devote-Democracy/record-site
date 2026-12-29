@@ -1,4 +1,4 @@
-import { compareCopy, cosignatureTime, httpFetcher, LOG_ORIGIN, parseCosignatureKey, parseVerifierKey, readLogFrom, type CopyComparison, type LogSnapshot } from '@devotedemocracy/record-verifier'
+import { compareCopy, cosignatureTime, httpFetcher, LOG_ORIGIN, parseCosignatureKey, parseVerifierKey, readLogFrom, usesProofDraw, type CopyComparison, type Envelope, type LogSnapshot } from '@devotedemocracy/record-verifier'
 import { createContext, use, useEffect, useState, type ReactNode } from 'react'
 import { COPY_BASE_URL, LOG_BASE_URL, logKey, witnessKeys } from './config.ts'
 
@@ -62,4 +62,10 @@ export function RecordProvider({ children }: { children: ReactNode }) {
 /** A vote's entry is written before it opens, so it can still be to come. */
 export const isUpcoming = (body: Record<string, any>, now = Date.now()) => now < Date.parse(body.opensAt)
 export const isOpen = (body: Record<string, any>, now = Date.now()) => Date.parse(body.opensAt) <= now && now < Date.parse(body.closesAt)
+/**
+ * A closed vote whose rules publish the count only together with its proofs (SPEC.md 15.7): with no `tally` entry it isn't being counted, it is
+ * held back. A `proof-draw-v1` vote's result comes out by itself, so without one it is still on its way.
+ */
+export const isHeldBack = (m: Pick<Envelope, 'schemes' | 'body'>, now = Date.now()) =>
+  now >= Date.parse((m.body as Record<string, any>).closesAt) && Boolean(m.schemes?.record) && !usesProofDraw(m)
 export const formatDate = (iso: string) => new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/London' }).format(new Date(iso))
