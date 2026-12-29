@@ -4,7 +4,7 @@ import { Anchors } from '../components/Anchors.tsx'
 import { ChoiceBar } from '../components/Bars.tsx'
 import { ProofSummary } from '../components/Proof.tsx'
 import { Check, Notice, WithRecord } from '../components/Status.tsx'
-import { formatDate, isOpen, useRecord, type Copy, type Witnessed } from '../record.tsx'
+import { formatDate, isOpen, isUpcoming, useRecord, type Copy, type Witnessed } from '../record.tsx'
 
 export default function HomePage() {
   return (
@@ -88,7 +88,7 @@ function Stages() {
         {manifests.map((m) => {
           const b = m.envelope.body
           const tally = tallies.get(m.index)
-          const open = isOpen(b)
+          const open = isOpen(b), upcoming = isUpcoming(b)
           return (
             <li key={m.index} className="card flex flex-col p-5">
               <div className="flex items-start justify-between gap-3">
@@ -96,10 +96,10 @@ function Stages() {
                   <div className="text-xs font-semibold tracking-wide text-slate-500 uppercase">{b.stage.label}</div>
                   <h3 className="mt-1 text-lg">{b.legislation.title}</h3>
                 </div>
-                <span className={`pill ${open ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : tally ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' : 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300'}`}>{open ? 'Open' : tally ? 'Closed' : 'Counting'}</span>
+                <span className={`pill ${open ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : tally || upcoming ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' : 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300'}`}>{open ? 'Open' : upcoming ? 'Not open yet' : tally ? 'Closed' : 'Counting'}</span>
               </div>
               <p className="mt-1 text-sm text-slate-500">{formatDate(b.opensAt)} to {formatDate(b.closesAt)}</p>
-              <div className="mt-4 flex-1">{tally?.totals ? <ChoiceBar counts={tally.totals} choices={b.choices} labels={b.choiceLabels} /> : <p className="text-sm text-slate-500">{open ? 'Results are published when the vote closes.' : tally ? 'This vote has no result.' : 'Results are being published.'}</p>}</div>
+              <div className="mt-4 flex-1">{tally?.totals ? <ChoiceBar counts={tally.totals} choices={b.choices} labels={b.choiceLabels} /> : <p className="text-sm text-slate-500">{open || upcoming ? 'Results are published when the vote closes.' : tally ? 'This vote has no result.' : 'Results are being published.'}</p>}</div>
               <Link to={`/stage/${m.index}`} className="mt-4 inline-flex items-center gap-1 text-sm font-semibold">{m.envelope.schemes?.record ? 'Details and checks' : 'Details and recount'} <ArrowRight className="size-4" /></Link>
             </li>
           )

@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { Component, StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { Layout } from './components/Layout.tsx'
@@ -10,9 +10,20 @@ import HowPage from './pages/How.tsx'
 import StagePage from './pages/Stage.tsx'
 import './styles.css'
 
+/** A part this page can't show is said, never a blank page. */
+class Shown extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  render() {
+    return this.state.failed
+      ? <p className="mx-auto max-w-xl px-6 py-16 text-center text-slate-500">This page couldn’t be shown. That says nothing about the record itself: <a href="/" className="font-semibold underline">go back to it</a>, or use the open-source checker.</p>
+      : this.props.children
+  }
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <RecordProvider>
+    <Shown><RecordProvider>
       <BrowserRouter>
         <Routes>
           <Route element={<Layout />}>
@@ -25,6 +36,6 @@ createRoot(document.getElementById('root')!).render(
           </Route>
         </Routes>
       </BrowserRouter>
-    </RecordProvider>
+    </RecordProvider></Shown>
   </StrictMode>,
 )

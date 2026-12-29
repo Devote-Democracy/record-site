@@ -5,7 +5,7 @@ import { Link, useParams } from 'react-router'
 import { ChoiceBar, choiceLabel } from '../components/Bars.tsx'
 import { ProofCard } from '../components/Proof.tsx'
 import { Check, Notice, WithRecord } from '../components/Status.tsx'
-import { formatDate, isOpen, useRecord } from '../record.tsx'
+import { formatDate, isOpen, isUpcoming, useRecord } from '../record.tsx'
 import { tableTitle, trustLines } from '../trust.ts'
 
 export default function StagePage() {
@@ -33,7 +33,7 @@ function Stage() {
         <Link to="/" className="text-sm">← All votes</Link>
         <div className="mt-3 text-xs font-semibold tracking-wide text-slate-500 uppercase">{b.stage.label}</div>
         <h1 className="mt-1 text-3xl sm:text-4xl">{b.legislation.title}</h1>
-        <p className="mt-2 text-slate-500">{formatDate(b.opensAt)} to {formatDate(b.closesAt)} · {isOpen(b) ? 'open now' : 'closed'} · <Link to={`/entries/${index}`}>manifest #{index}</Link></p>
+        <p className="mt-2 text-slate-500">{formatDate(b.opensAt)} to {formatDate(b.closesAt)} · {isOpen(b) ? 'open now' : isUpcoming(b) ? 'not open yet' : 'closed'} · <Link to={`/entries/${index}`}>manifest #{index}</Link></p>
       </div>
 
       <section className="card p-6">
@@ -44,13 +44,13 @@ function Stage() {
             <p className="mt-3 text-sm text-slate-500">{(Object.values(tally.totals) as number[]).reduce((n, v) => n + v, 0).toLocaleString()} votes counted. {bound ? 'No single ballot is published, only this result and one fingerprint of everything received.' : `The log holds ${ballots.length.toLocaleString()} ballot entries for this vote: votes, demographic rows, changed votes (only each voter’s last counts) and rows that stay private.`}</p>
           </>
         ) : (
-          <p className="mt-3 text-slate-500">{isOpen(b) ? (bound ? 'The vote is open. Ballots go to the counting programs, sealed, and nothing about them is published until the vote closes.' : 'The vote is open. Ballots are logged as they arrive, encrypted; results and rows are published at close.') : tally ? 'This vote closed with no result: too few people voted, or voting was disrupted at the end.' : 'Results haven’t been published yet.'}</p>
+          <p className="mt-3 text-slate-500">{isOpen(b) ? (bound ? 'The vote is open. Ballots go to the counting programs, sealed, and nothing about them is published until the vote closes.' : 'The vote is open. Ballots are logged as they arrive, encrypted; results and rows are published at close.') : isUpcoming(b) ? 'The vote hasn’t opened yet. Its rules and the keys ballots are sealed to are already fixed in this entry.' : tally ? 'This vote closed with no result: too few people voted, or voting was disrupted at the end.' : 'Results haven’t been published yet.'}</p>
         )}
       </section>
 
       {bound && <ProofCard index={index} />}
 
-      {bound ? <BoundChecks index={index} open={isOpen(b)} /> : tally && <Recount index={index} />}
+      {bound ? <BoundChecks index={index} open={isOpen(b) || isUpcoming(b)} /> : tally && <Recount index={index} />}
 
       {tally && (tally.tables?.length ?? 0) > 0 && (
         <section>
@@ -141,7 +141,7 @@ function BoundChecks({ index, open }: { index: number; open: boolean }) {
     <section className="card p-6">
       <h2 className="text-xl">What can be checked</h2>
       <ul className="mt-4 space-y-2">
-        <Check ok>This vote’s rules were fixed in the record when it opened, and can’t have changed since.</Check>
+        <Check ok>This vote’s rules were fixed in the record before it opened, and can’t have changed since.</Check>
         <Check ok={received.received ? true : null}>{received.received ? 'One fingerprint covers every ballot received. Each voter’s phone checks its own ballots against it.' : 'At close, one fingerprint of every ballot received appears here, and each voter’s phone checks its own ballots against it.'}</Check>
         <Check ok={settled && known ? errors.length === 0 : null}>{settled && !known ? 'This page is too old to check this vote’s result. Try again later, or use the open-source checker.' : settled ? 'The published result follows this vote’s rules: its totals and tables agree, and no small group is shown.' : 'The result will be checked against these rules once it’s published.'}</Check>
       </ul>

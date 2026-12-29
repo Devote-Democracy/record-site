@@ -36,7 +36,7 @@ import {
   verifierKeyString,
   type Envelope,
   type LoggedEntry,
-  type ProofRule,
+  type ProofRule, DELEG_SCHEMES, checkDelegationManifest, planKey, stanceLockAt, tablePlanOf
 } from '@devotedemocracy/record-verifier'
 import { releaseSemaphore, semaphoreMessage, semaphoreScope } from '@devotedemocracy/record-verifier/semaphore'
 import { Group } from '@semaphore-protocol/group'
@@ -258,6 +258,21 @@ add({ v: 1, type: 'drawResult', body: picked as Envelope['body'] })
 add({ v: 1, type: 'proof', body: { manifest: picked.drawn[0]!, receipts: receipts() } })
 await closedVote('Undrawn Bill', 2, drawnRule)
 await closedVote('Too Few Voters Bill', 2, drawnRule, 'none')
+// A vote that takes collectives' choices (SPEC.md section 17), written but not open yet.
+const upcoming = { opensAt: hour(24), closesAt: hour(24 * 10) }
+const standing: Envelope = {
+  ...bound,
+  schemes: { ...DELEG_SCHEMES },
+  body: {
+    ...Object.fromEntries(Object.entries(bound.body).filter(([k]) => k !== 'builds')), ...upcoming,
+    stageId: 'demo-bill-c-second-reading', billKey: 'demo-bill-c', stage: { id: 'second-reading', label: 'Second reading' },
+    legislation: { id: 'demo-bill-c', jurisdiction: 'gb', title: 'DEMO: A Bill Not Open Yet (synthetic data)' },
+    topics: ['1'], stanceLockAt: stanceLockAt(upcoming.opensAt, upcoming.closesAt), planKey: await planKey(tablePlanOf(bound)!), collectiveKeys: [{ keyId: 'demo-admission', publicKey: toBase64Url(rand(32)) }],
+  },
+}
+const off = [...checkBoundManifest(standing), ...(await checkDelegationManifest(standing.body as never, tablePlanOf(standing)!))]
+if (off.length) throw new Error(`the demo's manifest with collectives doesn't check: ${off.join('; ')}`)
+add(standing)
 for (const e of log) {
   const checked = validateEnvelope(e.envelope)
   if (!checked.ok) throw new Error(`demo entry ${e.index} isn't valid: ${checked.errors.join('; ')}`)

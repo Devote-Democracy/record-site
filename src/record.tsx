@@ -59,5 +59,7 @@ export function RecordProvider({ children }: { children: ReactNode }) {
   return <Ctx value={state}>{children}</Ctx>
 }
 
+/** A vote's entry is written before it opens, so it can still be to come. */
+export const isUpcoming = (body: Record<string, any>, now = Date.now()) => now < Date.parse(body.opensAt)
 export const isOpen = (body: Record<string, any>, now = Date.now()) => Date.parse(body.opensAt) <= now && now < Date.parse(body.closesAt)
 export const formatDate = (iso: string) => new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/London' }).format(new Date(iso))
