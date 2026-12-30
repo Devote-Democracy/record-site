@@ -33,8 +33,12 @@ those bytes like any others, and goes to the log's own server when they're missi
 build reads the record's public address and log key from `.env.production` (public values).
 
 ```bash
-npm test && npm run build && npx wrangler deploy
+npm run release                # from a clean checkout of main
+npm run release -- --dry-run   # everything but the deploys
 ```
+
+Not `wrangler deploy` on its own: a new page can arrive about a minute before its script, and visitors see "Loading the record"
+until it does. The release puts the new files out first, beside the old page, and changes the page once they are served.
 
 The record's keys, for anyone checking it independently:
 - Log: `record.devotedemocracy.com/log/v1+0834d4ff+AbbsGtORKmrJITKGOAfNsKXnaJT7g/2jm4C6NiqvDM3w`

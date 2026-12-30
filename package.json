@@ -15,7 +15,8 @@
     "typecheck": "tsc -b",
     "test": "node --test --experimental-strip-types --no-warnings test/*.test.ts",
     "build": "npm run typecheck && vite build",
-    "preview": "vite build && vite preview"
+    "preview": "vite build && vite preview",
+    "release": "node --experimental-strip-types --no-warnings scripts/release.ts"
   },
   "dependencies": {
     "@devotedemocracy/record-verifier": "github:Devote-Democracy/record-verifier#372a00b6aaa37b276558272f73174cf4fc0bd2fb",

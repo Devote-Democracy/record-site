@@ -7,3 +7,4 @@
 - Plain, honest copy: don't say "blockchain voting". Say what is and isn't proven (see How it works).
 - Fonts: Raleway (body); titles Recoleta once its webfont licence is confirmed (serif fallback until then).
 - Test with `npm run demo`; check phone width (375px) and dark mode before committing.
+- Release with `npm run release`, never `wrangler deploy` on its own: that leaves visitors without the script for about a minute.
