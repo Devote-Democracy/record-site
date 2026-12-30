@@ -6,7 +6,8 @@ import { ChoiceBar, choiceLabel } from '../components/Bars.tsx'
 import { ProofCard } from '../components/Proof.tsx'
 import { Check, Notice, WithRecord } from '../components/Status.tsx'
 import { formatDate, isHeldBack, isOpen, isUpcoming, useRecord } from '../record.tsx'
-import { tableTitle, trustLines } from '../trust.ts'
+import areas from '../areas.json'
+import { groupLabel, noResult, tableTitle, trustLines } from '../trust.ts'
 
 export default function StagePage() {
   return (
@@ -49,10 +50,10 @@ function Stage() {
         {tally?.totals ? (
           <>
             <div className="mt-4"><ChoiceBar counts={tally.totals} choices={b.choices} labels={b.choiceLabels} /></div>
-            <p className="mt-3 text-sm text-slate-500">{(Object.values(tally.totals) as number[]).reduce((n, v) => n + v, 0).toLocaleString()} votes counted. {bound ? 'No single ballot is published, only this result and one fingerprint of everything received.' : `The log holds ${ballots.length.toLocaleString()} ballot entries for this vote: votes, demographic rows, changed votes (only each voter’s last counts) and rows that stay private.`}</p>
+            <p className="mt-3 text-sm text-slate-500">{(Object.values(tally.totals) as number[]).reduce((n, v) => n + v, 0).toLocaleString()} votes counted. {bound ? `${b.stanceLockAt ? 'They include people who didn’t vote themselves and let a collective’s choice count instead; how many isn’t published. ' : ''}No single ballot is published, only this result and one fingerprint of everything received.` : `The log holds ${ballots.length.toLocaleString()} ballot entries for this vote: votes, demographic rows, changed votes (only each voter’s last counts) and rows that stay private.`}</p>
           </>
         ) : (
-          <p className="mt-3 text-slate-500">{isOpen(b) ? (bound ? 'The vote is open. Ballots go to the counting programs, sealed, and nothing about them is published until the vote closes.' : 'The vote is open. Ballots are logged as they arrive, encrypted; results and rows are published at close.') : isUpcoming(b) ? 'The vote hasn’t opened yet. Its rules and the keys ballots are sealed to are already fixed in this entry.' : tally ? 'This vote closed with no result: too few people voted, or voting was disrupted at the end.' : isHeldBack(m) ? 'The count is held back. This vote’s rules publish it only together with a mathematical proof that it was run correctly, and there is no proof.' : 'Results haven’t been published yet.'}</p>
+          <p className="mt-3 text-slate-500">{isOpen(b) ? (bound ? 'The vote is open. Ballots go to the counting programs, sealed, and nothing about them is published until the vote closes.' : 'The vote is open. Ballots are logged as they arrive, encrypted; results and rows are published at close.') : isUpcoming(b) ? 'The vote hasn’t opened yet. Its rules and the keys ballots are sealed to are already fixed in this entry.' : tally ? noResult(tally.reason) : isHeldBack(m) ? 'The count is held back. This vote’s rules publish it only together with a mathematical proof that it was run correctly, and there is no proof.' : 'Results haven’t been published yet.'}</p>
         )}
       </section>
 
@@ -63,15 +64,16 @@ function Stage() {
       {tally && (tally.tables?.length ?? 0) > 0 && (
         <section>
           <h2 className="text-2xl">Breakdowns</h2>
-          <p className="mt-1 text-sm text-slate-500">{bound ? '' : 'Each table is recomputed by the check above. '}Groups smaller than {b.disclosure.k} people, or where everyone chose the same, are never published.</p>
+          <p className="mt-1 text-sm text-slate-500">{bound ? '' : 'Each table is recomputed by the check above. '}Groups smaller than {b.disclosure.k} people, or where everyone chose the same, are never published. Area names are the Office for National Statistics’, under the Open Government Licence v3.0.</p>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             {tally.tables.map((t: any) => (
               <div key={t.id ?? `${t.rowType}-${t.dimension ?? ''}-${t.field}-${t.level}`} className="card p-5">
                 <h3 className="text-lg">{tableTitle(t)}</h3>
+                {t.rows.length === 0 && <p className="mt-3 text-sm text-slate-500">Not shown: its groups were too small, or too alike in how they voted.</p>}
                 <ul className="mt-3 space-y-4">
                   {[...t.rows].sort((a: any, z: any) => String(a.value).localeCompare(String(z.value))).map((r: any) => (
                     <li key={String(r.value)}>
-                      <div className="mb-1 text-sm font-medium">{String(r.value)}</div>
+                      <div className="mb-1 text-sm font-medium">{groupLabel(t.dimension ?? t.field, r.value, areas)}</div>
                       <ChoiceBar counts={r.counts} choices={b.choices} labels={b.choiceLabels} legend={false} />
                       <div className="mt-1 text-xs text-slate-500">{b.choices.map((c: string) => `${choiceLabel(c, b.choiceLabels)} ${r.counts[c] ?? 0}`).join(' · ')}</div>
                     </li>

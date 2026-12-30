@@ -17,6 +17,7 @@ the visitor's browser against the public log, using the open-source
 
 ```bash
 npm install
+# the open votes' closes, rehearsed: vote_enclave's tools/rehearse_close.ts writes its log to demo-public in place of the demo's
 npm run demo        # writes a synthetic DEMO log to demo-public/demo/ and starts the site against it (never in production builds)
 npm run build       # typecheck + bundle to dist/
 ```

@@ -43,6 +43,23 @@ export function trustLines(schemes: Record<string, string | string[]> | undefine
   return out
 }
 
+/** Why a vote closed with no result (record_verifier SPEC.md 15.7). `flood`: the account registry was down for longer than the rules make up for. */
+export const noResult = (reason?: string): string => reason === 'below-k' ? 'This vote closed with no result: too few people voted to publish one without giving somebody away.'
+  : reason === 'flood' ? 'This vote closed with no result: Devote’s voter registry was down for too long while it was open, so changes voters made in time might not have counted.'
+  : 'This vote closed with no result.'
+
+/**
+ * A group's name in words. The record holds an area's official code (areas.json: the Office for National Statistics' names for the UK's constituencies
+ * of 2024, its regions and nations, under the Open Government Licence v3.0); a code this page has no name for is shown as it is.
+ */
+export const groupLabel = (field: string, value: unknown, areas: Record<string, string>): string => {
+  const v = String(value)
+  if (field === 'area') return areas[v] ? `${areas[v]} (${v})` : v
+  if (/^[0-9]/.test(v)) return v
+  const words = v.replaceAll('-', ' ')
+  return (words.charAt(0).toUpperCase() + words.slice(1)).replace(/\b(african|arab|asian|bangladeshi|black|british|caribbean|chinese|indian|irish|pakistani|roma|white)\b/g, (w) => w.charAt(0).toUpperCase() + w.slice(1))
+}
+
 const FIELD_LABELS: Record<string, string> = { area: 'Area', age: 'Age', ageBand: 'Age', ethnicity: 'Ethnicity', religion: 'Religion', sex: 'Sex', disability: 'Disability' }
 const LEVEL_LABELS: Record<string, string> = { constituency: 'constituency', region: 'region', nation: 'nation', '5y': '5-year bands', '10y': '10-year bands', '20y': '20-year bands', detailed: 'detailed', broad: 'broad groups' }
-export const tableTitle = (t: { rowType?: string; dimension?: string; field: string; level: string }) => `${FIELD_LABELS[t.dimension ?? t.field] ?? t.dimension ?? t.field} (${LEVEL_LABELS[t.level] ?? t.level})`
+export const tableTitle = (t: { rowType?: string; dimension?: string; field: string; level: string }) => `${FIELD_LABELS[t.dimension ?? t.field] ?? t.dimension ?? t.field}${t.level === 'value' ? '' : ` (${LEVEL_LABELS[t.level] ?? t.level})`}`
